@@ -1,0 +1,7 @@
+# Each folder is mapped to its validator (the reviewer), not its builder.
+
+/data/       @maybenirav
+/backtester/ @jiya6309-beep
+/exchange/   @maybenirav
+/bots/       @jiya6309-beep
+/research/   @jiya6309-beep
