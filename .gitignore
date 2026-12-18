@@ -1,0 +1,29 @@
+# Environments
+.venv/
+venv/
+env/
+__pycache__/
+*.pyc
+
+# Build output
+dist/
+build/
+*.egg-info/
+
+# Notebook checkpoints
+.ipynb_checkpoints/
+
+# Secrets and local config
+.env
+*.pem
+*.key
+
+# Raw downloads and large data
+data/raw/
+*.parquet.tmp
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
