@@ -1,0 +1,11 @@
+event,input,fill_or_action,bids_after,asks_after,total_shares_traded_so_far
+1,L A S 102 4,A waits,-,A:4,0
+2,L B S 101 3,B waits,-,B:3 A:4,0
+3,L C S 101 5,C waits,-,B:3 C:5 A:4,0
+4,L D B 99 6,D waits,D:6,B:3 C:5 A:4,0
+5,L E B 102 6,buys 3 from B then 3 from C at 101,D:6,C:2 A:4,6
+6,X C,C cancels its last 2,D:6,A:4,6
+7,M F B 0 6,buys 4 from A at 102 and 2 expire,D:6,-,10
+8,L G B 99 2,G waits behind D,D:6 G:2,-,10
+9,L H S 98 7,sells 6 to D then 1 to G at 99,G:1,-,17
+10,X D,rejected because D has nothing left,G:1,-,17
