@@ -83,18 +83,22 @@ Company names and ISINs are in `data/selected_50.csv`.
 
 ### Prices
 
-- **Source:** Yahoo Finance chart API (`SYMBOL.NS`, daily, 5 years), taken on 2026-12-18.
-  Raw JSON files are kept untouched in `data/raw/` and are not committed (gitignored).
-- **Output:** `data/prices.csv` — `date,ticker,open,high,low,close,volume`, 57,805 rows,
-  1,236 dates, 2021-12-20 to 2026-12-18, sorted by date then ticker.
+- **Source:** Yahoo Finance chart API (`SYMBOL.NS`, daily, 5 years), downloaded on
+  2026-12-24. Raw JSON files are kept untouched in `data/raw/` and are not committed
+  (gitignored).
+- **Output:** `data/prices.csv` — `date,ticker,open,high,low,close,volume`, 57,833 rows,
+  1,236 dates, 2021-12-24 to 2026-12-24, sorted by date then ticker.
+  sha256 (LF line endings, as stored in git) `011ccb60dbbae3a8c5160ca7b5d0da1bf1628870c189e8ebae9c13b68dc0303a`.
 - **Splits and bonuses:** the source open/high/low/close are already adjusted for splits
   and bonuses, so we do not apply the factor again. Checked on all 16 split/bonus events
   (no jump above 25% on the event date) and by hand on WIPRO's 1:1 bonus (ex-date
   2024-12-03): real NSE close on 2024-12-02 was ₹584.55, half is ₹292.28, our file has
   ₹292.27.
-- **Known unadjusted move:** TMPV fell 40.2% on 2025-10-14 (demerger of the commercial
-  vehicle business). It stays in the data and is recorded in `KNOWN_MOVES` in
-  `data/scripts/build_prices.py`.
+- **Large one-day moves (20% or more):** five moves in the table are real price moves
+  and are kept as-is: TMPV 2025-10-14 −40.2% (demerger of the commercial vehicle
+  business), MOTHERSON 2022-01-14 +28.6%, PFC 2024-06-04 −23.1%, APLAPOLLO 2026-11-23
+  −21.3%, PAYTM 2024-02-02 −20.0%. All five are listed in `KNOWN_MOVES` in
+  `data/scripts/build_prices.py`; the script fails on any other move of 20% or more.
 - **Rebuild** (from the repo root):
   `python data/scripts/select_stocks.py`, then `python data/scripts/fetch_prices.py`
   (needs internet), then `python data/scripts/build_prices.py`.

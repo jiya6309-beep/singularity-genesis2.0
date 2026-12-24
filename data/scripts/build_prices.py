@@ -6,7 +6,8 @@
   16 split dates in the raw data). The script VERIFIES this for every split.
 - Writes one tidy file: date,ticker,open,high,low,close,volume
 - Runs sanity checks and prints a report. Fails loudly if a check fails.
-- Known corporate action not adjusted by the source: TMPV demerger 2025-10-14.
+- Logs every one-day close move of 20% or more. Five real price moves are kept
+  as-is and listed in KNOWN_MOVES (including the TMPV demerger 2025-10-14).
 
 Run from the repo root:
     python data/scripts/build_prices.py
@@ -23,10 +24,15 @@ SEL = Path("data/selected_50.csv")
 OUT = Path("data/prices.csv")
 IST = timezone(timedelta(hours=5, minutes=30))
 
-# Large one-day moves that are real corporate actions, not data errors.
-# (Yahoo gives no split event for a demerger, so the price drop stays in.)
+# Every one-day close move of 20% or more in the table, kept as-is.
+# None of these is a split or bonus (the split check passes). The TMPV move is
+# a demerger: Yahoo gives no split event for it, so the price drop stays in.
 KNOWN_MOVES = {
     ("TMPV", "2025-10-14"): "demerger: CV business spun off (1:1)",
+    ("MOTHERSON", "2022-01-14"): "real one-day rise, not a split/bonus",
+    ("PFC", "2024-06-04"): "real one-day fall, not a split/bonus",
+    ("APLAPOLLO", "2026-11-23"): "real one-day fall, not a split/bonus",
+    ("PAYTM", "2024-02-02"): "real one-day fall, not a split/bonus",
 }
 
 
@@ -114,17 +120,17 @@ def main():
             fails.append(f"{sym} {sdate}: price move {move:+.1%} at split date "
                          f"(source not adjusted?)")
 
-    # any day move over 35% is flagged unless it is a listed known event
+    # every day move of 20% or more must be a listed known move
     big = []
     for sym, rows in by_sym.items():
         for i in range(1, len(rows)):
             move = rows[i][5] / rows[i - 1][5] - 1
-            if abs(move) > 0.35:
+            if abs(move) >= 0.20:
                 if (sym, rows[i][0]) in KNOWN_MOVES:
                     continue
                 big.append((move, sym, rows[i][0]))
     for move, sym, d in big:
-        fails.append(f"{sym} {d}: unexplained one-day move {move:+.1%}")
+        fails.append(f"{sym} {d}: unlisted one-day move {move:+.1%} (20% or more)")
 
     print("rows:", len(out), "| dates:", len(all_dates),
           "| range:", min(all_dates), "to", max(all_dates))
@@ -132,11 +138,12 @@ def main():
     print("\nsplit/bonus dates (source already adjusted -> small move, no jump):")
     for sym, d, r, mv in sorted(split_moves, key=lambda x: (x[1], x[0])):
         print(f"  {sym:10s} {d}  ratio {r:<5g} move {mv:+.1%}")
-    known = [(s, d, v) for (s, d), v in KNOWN_MOVES.items()]
-    print("\nknown corporate actions kept as-is (not split/bonus):")
-    for s, d, v in known:
-        rows = by_sym[s]
-        i = next(k for k, r in enumerate(rows) if r[0] >= d)
+    print("\nlarge one-day moves kept as-is (20% or more, listed in KNOWN_MOVES):")
+    for (s, d), v in sorted(KNOWN_MOVES.items(), key=lambda x: (x[0][1], x[0][0])):
+        rows = by_sym.get(s, [])
+        i = next((k for k, r in enumerate(rows) if r[0] >= d), None)
+        if not i:
+            continue  # outside this data window
         mv = rows[i][5] / rows[i - 1][5] - 1
         print(f"  {s:10s} {d}  move {mv:+.1%}  {v}")
 
