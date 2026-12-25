@@ -8,12 +8,11 @@ and a status. Keep `Not run` until there is real evidence.
 
 | ID | Claim | Expected | Observed | Status |
 | -- | ----- | -------- | -------- | ------ |
-| W0-A | Shared repo exists with collaborators added | Repo with both members | - | Not run |
-| W0-B | `main` is protected by a ruleset | PR required, 1 approval, no force push | - | Not run |
-| W0-C | `.gitignore`, `CODEOWNERS`, PR template present | All three files on `main` | - | Not run |
-| W0-D | Nirav merges one pull request | Merged PR by Nirav | - | Not run |
-| W0-E | Jiaa merges one pull request | Merged PR by Jiaa | - | Not run |
-
+| W0-A | Shared repo exists with collaborators added | Repo with both members | Public repo `jiya6309-beep/singularity-genesis2.0`; Jiaa is owner, `@maybenirav` is collaborator | Pass |
+| W0-B | `main` is protected by a ruleset | PR required, 1 approval, no force push | Ruleset `protect-main` active on `main`: pull request with 1 approval, block force push, block deletion. PR #1 was merged before the ruleset became active and has no recorded approval; PR #2 was merged after it with an approval | Pass |
+| W0-C | `.gitignore`, `CODEOWNERS`, PR template present | All three files on `main` | All three files on `main` (PR #1, merge commit `cd3f6d0`) | Pass |
+| W0-D | Nirav merges one pull request | Merged PR by Nirav | PR #2 merged by `@maybenirav` (merge commit `fb55b35`) | Pass |
+| W0-E | Jiaa merges one pull request | Merged PR by Jiaa | PR #1 merged by `@jiya6309-beep` (merge commit `cd3f6d0`) | Pass |
 ## Week 1 — Data pipeline (Contract 1)
 
 ### Stock selection
