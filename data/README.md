@@ -9,7 +9,7 @@ repo root.
 | What | Where | Date taken |
 |---|---|---|
 | NIFTY 500 list with sectors | niftyindices.com `ind_nifty500list.csv` (500 rows) | 2026-12-18 |
-| Daily prices, 5 years | Yahoo Finance chart API, `SYMBOL.NS`, 1d, range 5y | 2026-12-18 |
+| Daily prices, 5 years | Yahoo Finance chart API, `SYMBOL.NS`, 1d, range 5y | 2026-12-24 |
 
 The NIFTY 500 list is saved as `data/nifty500_2026-12-18.csv`.
 The `Industry` column is the sector label. There are 20 sectors.
@@ -95,9 +95,11 @@ Script: `data/scripts/select_stocks.py` · Seed: **20261218** · Output: `data/s
 ## 3. Price pipeline
 
 Script: `data/scripts/fetch_prices.py` → `data/scripts/build_prices.py`
-Output: `data/prices.csv` — `date,ticker,open,high,low,close,volume`, 57,805 rows,
-1,236 dates, 2021-12-20 to 2026-12-18.
+Output: `data/prices.csv` — `date,ticker,open,high,low,close,volume`, 57,833 rows,
+1,236 dates, 2021-12-24 to 2026-12-24.
 Dates are the NSE trading day in IST. Rows are sorted by date, then ticker.
+sha256 of the file on `main` (LF line endings, as git stores it):
+`011ccb60dbbae3a8c5160ca7b5d0da1bf1628870c189e8ebae9c13b68dc0303a`.
 
 **Splits and bonuses.** The source's open/high/low/close are already adjusted
 for splits and bonuses. We do not multiply by the split factor again.
@@ -113,34 +115,45 @@ Wipro gave one bonus share for each share held; the record date was 3 Dec 2024.
 - Our file for WIPRO on 2024-12-02: **292.27** (1 paisa rounding in the source).
 - Our next day, 2024-12-03: 291.65 → a move of −0.2%, as expected.
 
-**Known corporate action that is not adjusted.** TMPV (Tata Motors Passenger
-Vehicles) fell 40.2% on 2025-10-14 when the commercial vehicle business was
-spun off (demerger, 1:1). Yahoo has no split event for a demerger, so the drop
-stays in the data. Any backtest that holds TMPV across that date will show a
-false loss of about 40%. Recorded in `KNOWN_MOVES` in `build_prices.py`.
+**Large one-day moves (20% or more).** The table has five close-to-close moves of
+20% or more. They are real price moves, not data errors, and are kept as-is:
+
+| Ticker | Date | Close move | Close before → after | Note |
+|---|---|---:|---|---|
+| TMPV | 2025-10-14 | −40.2% | 660.75 → 395.45 | demerger: CV business spun off (1:1); Yahoo has no split event, so the drop stays in |
+| MOTHERSON | 2022-01-14 | +28.6% | 64.15 → 82.47 | not a split/bonus (split check passes) |
+| PFC | 2024-06-04 | −23.1% | 554.80 → 426.75 | not a split/bonus (split check passes) |
+| APLAPOLLO | 2026-11-23 | −21.3% | 2,121.60 → 1,670.00 | not a split/bonus (split check passes) |
+| PAYTM | 2024-02-02 | −20.0% | 609.00 → 487.20 | not a split/bonus (split check passes) |
+
+All five are listed in `KNOWN_MOVES` in `build_prices.py`. The script fails on any
+move of 20% or more that is not listed there. Any backtest that holds a stock across
+one of these dates sees the full move (for TMPV, a false loss of about 40%).
 
 **Stocks with shorter history (new listings, kept — not replaced).**
 
 | Ticker | First day | Trading days |
 |---|---|---:|
-| RUBICON | 2025-10-16 | 289 |
-| JAINREC | 2025-10-06 | 298 |
-| AEGISVOPAK | 2025-06-02 | 385 |
-| AIIL | 2024-04-23 | 659 |
-| DOMS | 2023-12-20 | 740 |
-| PARADEEP | 2022-05-27 | 1,128 |
-| CHOICEIN | 2022-04-08 | 1,160 |
+| RUBICON | 2025-10-16 | 293 |
+| JAINREC | 2025-10-06 | 302 |
+| AEGISVOPAK | 2025-06-02 | 389 |
+| AIIL | 2024-04-23 | 663 |
+| DOMS | 2023-12-20 | 744 |
+| PARADEEP | 2022-05-27 | 1,132 |
+| CHOICEIN | 2022-04-08 | 1,164 |
 
-The other 43 stocks cover the full window (1,236 days).
+LINDEINDIA and PAGEIND start on 2021-12-24 with the others but have 1,235 days:
+both miss 2026-01-15. The other 41 stocks cover all 1,236 days.
 
 **Checks run by `build_prices.py` (all pass).**
 1. 50 tickers in the output.
 2. Dates strictly increasing, no duplicate date per ticker.
 3. `low ≤ open, close ≤ high` on every row.
 4. No price jump above 25% at any of the 16 split/bonus dates.
-5. No one-day move beyond ±35% except the recorded TMPV demerger.
+5. No one-day move of 20% or more except the five moves listed in `KNOWN_MOVES`.
 6. No gap longer than 10 calendar days inside any stock's own history.
-7. 3 rows with empty values were dropped (out of 57,808).
+7. 3 rows with empty values were dropped on 2026-01-15 (LINDEINDIA, PAGEIND,
+   RUBICON): 57,836 raw rows → 57,833 rows.
 
 ## 4. Rebuild from scratch
 
