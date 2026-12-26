@@ -1,5 +1,5 @@
 # Order book design
-Owner: Jiya Chaudhary: Nirav Bagada : Vashishtha Kapadia
+Owner: Jiya Chaudhary | Validator: Nirav Bagada
 
 ## Inputs
 Each row is one event: L is a limit order, M is a market order, X is a cancel.

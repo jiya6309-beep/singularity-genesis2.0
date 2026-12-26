@@ -8,12 +8,11 @@ and a status. Keep `Not run` until there is real evidence.
 
 | ID | Claim | Expected | Observed | Status |
 | -- | ----- | -------- | -------- | ------ |
-| W0-A | Shared repo exists with collaborators added | Repo with both members | - | Not run |
-| W0-B | `main` is protected by a ruleset | PR required, 1 approval, no force push | - | Not run |
-| W0-C | `.gitignore`, `CODEOWNERS`, PR template present | All three files on `main` | - | Not run |
-| W0-D | Nirav merges one pull request | Merged PR by Nirav | - | Not run |
-| W0-E | Jiaa merges one pull request | Merged PR by Jiaa | - | Not run |
-
+| W0-A | Shared repo exists with collaborators added | Repo with both members | Public repo `jiya6309-beep/singularity-genesis2.0`; Jiaa is owner, `@maybenirav` is collaborator | Pass |
+| W0-B | `main` is protected by a ruleset | PR required, 1 approval, no force push | Ruleset `protect-main` active on `main`: pull request with 1 approval, block force push, block deletion. PR #1 was merged before the ruleset became active and has no recorded approval; PR #2 was merged after it with an approval | Pass |
+| W0-C | `.gitignore`, `CODEOWNERS`, PR template present | All three files on `main` | All three files on `main` (PR #1, merge commit `cd3f6d0`) | Pass |
+| W0-D | Nirav merges one pull request | Merged PR by Nirav | PR #2 merged by `@maybenirav` (merge commit `fb55b35`) | Pass |
+| W0-E | Jiaa merges one pull request | Merged PR by Jiaa | PR #1 merged by `@jiya6309-beep` (merge commit `cd3f6d0`) | Pass |
 ## Week 1 — Data pipeline (Contract 1)
 
 ### Stock selection
@@ -32,6 +31,8 @@ and a status. Keep `Not run` until there is real evidence.
 | W1-E | Every one-day move of 20% or more is logged | No one-day close move of 20% or more unless it is listed as a known real move | 5 moves of 20% or more, all kept as-is and listed in `KNOWN_MOVES` in `data/scripts/build_prices.py`: TMPV 2025-10-14 −40.2% (660.75 → 395.45; demerger of the CV business, 1:1), MOTHERSON 2022-01-14 +28.6% (64.15 → 82.47), PFC 2024-06-04 −23.1% (554.80 → 426.75), APLAPOLLO 2026-11-23 −21.3% (2,121.60 → 1,670.00), PAYTM 2024-02-02 −20.0% (609.00 → 487.20). None is a split or bonus (W1-D split check passes). No other move reaches 20% | Pass |
 | W1-F | No bad rows, no duplicate dates, no long gaps | Each stock: dates strictly increasing, `low ≤ open, close ≤ high`, no gap over 10 calendar days | 3 rows with empty values dropped on 2026-01-15 (LINDEINDIA, PAGEIND, RUBICON): 57,836 raw rows → 57,833. All remaining rows pass. 7 stocks start later (new listings, not replaced): RUBICON 2025-10-16, JAINREC 2025-10-06, AEGISVOPAK 2025-06-02, AIIL 2024-04-23, DOMS 2023-12-20, PARADEEP 2022-05-27, CHOICEIN 2022-04-08. LINDEINDIA and PAGEIND start on 2021-12-24 but miss 2026-01-15 (1,235 days each). The other 41 stocks cover all 1,236 dates. Largest gap inside one stock: 5 days (2022-04-13 to 2022-04-18) | Pass |
 | W1-G | Rebuild from README gives the same table | Run the 3 scripts from the repo root; all checks pass | Run on 2026-12-24: `python data/scripts/select_stocks.py` → 50 rows; `python data/scripts/fetch_prices.py` → 50 / 50 symbols; `python data/scripts/build_prices.py` → 57,833 rows, 1,236 dates, 2021-12-24 to 2026-12-24, and "All sanity checks passed." Rebuilt from fresh raw files on 2026-12-24: 57,833 rows, 16 splits checked, 3 rows dropped, same rows and same LF sha256 as W1-C | Pass |
+| W1-H | Validator check: one bonus worked out by hand | WIPRO 2024-12-02: 584.55 / 2 = 292.28 | `data/prices.csv` shows 292.27 (1 paisa rounding). Checked by Jiaa on 2026-12-25 | Pass |
+| W1-I | Validator check: 10 random closes against NSE | Our close equals the NSE close | 10 of 10 agree with the NSE security-wise archive: CUMMINSIND, BANKINDIA, BSE, CESC, BHARTIARTL, DABUR, TMPV, PAYTM, PAGEIND, TATAELXSI (dates from 2026-11-17 to 2026-12-24). The guide suggests 20; we checked 10. Checked by Jiaa on 2026-12-25 | Pass |
 
 ### Lab — five-day account replay
 
