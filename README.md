@@ -117,6 +117,22 @@ close. Notes and design decisions: [`backtester/README.md`](./backtester/README.
 A `./backtest` wrapper at the repo root runs the same program. Tests (21 cases,
 standard library only): `python -m unittest discover -s backtester/tests -v`.
 
+## Bot (Contract 2)
+
+`bots/main.py` is the market-making bot for Contract 2. It connects to the
+market simulator, quotes one limit bid and one limit ask around a fair value
+that follows the book mid (with our own orders removed), shifts its quotes
+against inventory, widens the spread when the mid moves or drifts, sends at
+most `max_msgs_per_step` messages per step before `end_step`, and flattens
+inventory at the end. Notes and design decisions:
+[`bots/README.md`](./bots/README.md).
+
+    python bots/main.py --host 127.0.0.1 --port 9100
+
+`horizon.yaml` uses the same command. Tests (26 cases, standard library only):
+`python -m unittest discover -s bots/tests -v`. A local test simulator is in
+`bots/tests/simulator.py`; it is our own tool, not the organisers' simulator.
+
 ## How we work
 
 - Nobody commits to `main` directly. Every change goes through a branch and a pull request.
