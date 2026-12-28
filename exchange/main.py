@@ -31,6 +31,7 @@ class Engine:
         self.seq = 0
         self.book = Book()      # empty notebook
         self.orders = {}        # every accepted order, by order_id
+        self.seen = set()       # every (connection, client_id) used so far
 
     def book_update(self):
         return {
@@ -47,6 +48,24 @@ class Engine:
         client_id = message["client_id"]
         kind = message.get("order_type", "limit")
         side, qty, price = message.get("side"), message.get("qty"), message.get("price")
+
+        reason = None
+        if side not in ("buy", "sell"):
+            reason = "bad_side"
+        elif not is_int(qty) or qty < 1:
+            reason = "bad_qty"
+        elif kind == "limit" and (not is_int(price) or price <= 0):
+            reason = "bad_price"
+        elif kind == "limit" and price % self.tick != 0:
+            reason = "off_tick"
+        elif (sender, client_id) in self.seen:
+            reason = "duplicate_client_id"
+        self.seen.add((sender, client_id))
+
+        if reason:
+            out.append((sender, {"type": "ack", "for": "new_order", "client_id": client_id,
+                                 "status": "rejected", "reason": reason}))
+            return
 
         order = {
             "id": self.next_id,
