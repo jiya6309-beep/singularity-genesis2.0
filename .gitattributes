@@ -1,1 +1,2 @@
 data/prices.csv export-ignore
+backtest text eol=lf

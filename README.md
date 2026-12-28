@@ -86,9 +86,11 @@ Company names and ISINs are in `data/selected_50.csv`.
 - **Source:** Yahoo Finance chart API (`SYMBOL.NS`, daily, 5 years), downloaded on
   2026-12-24. Raw JSON files are kept untouched in `data/raw/` and are not committed
   (gitignored).
-- **Output:** `data/prices.csv` — `date,ticker,open,high,low,close,volume`, 57,833 rows,
-  1,236 dates, 2021-12-24 to 2026-12-24, sorted by date then ticker.
-  sha256 (LF line endings, as stored in git) `011ccb60dbbae3a8c5160ca7b5d0da1bf1628870c189e8ebae9c13b68dc0303a`.
+- **Output:** `data/prices.csv` — `date,ticker,open,high,low,close,volume`, 57,727 rows,
+  1,234 dates, 2021-12-24 to 2026-12-24, sorted by date then ticker.
+  sha256 (LF line endings, as stored in git) `3ba311331fe589517a76c628dd4739586c94373013525d512da64e8e8314e7e7`.
+  106 fake rows (volume 0, price flat at the previous close) were removed on
+  2026-12-28; see [`data/README.md`](./data/README.md).
 - **Splits and bonuses:** the source open/high/low/close are already adjusted for splits
   and bonuses, so we do not apply the factor again. Checked on all 16 split/bonus events
   (no jump above 25% on the event date) and by hand on WIPRO's 1:1 bonus (ex-date
@@ -103,6 +105,17 @@ Company names and ISINs are in `data/selected_50.csv`.
   `python data/scripts/select_stocks.py`, then `python data/scripts/fetch_prices.py`
   (needs internet), then `python data/scripts/build_prices.py`.
   Sanity checks run in `build_prices.py` and are logged in [VALIDATION.md](./VALIDATION.md).
+
+## Backtester (Week 2)
+
+`backtester/main.py` follows Backtester spec v1: it replays target weights over
+`data/prices.csv` and writes `date,equity` for every trading date, marked at the
+close. Notes and design decisions: [`backtester/README.md`](./backtester/README.md).
+
+    python backtester/main.py --prices data/prices.csv --weights weights.csv --cash 1000000 --cost 0.001 --out equity.csv
+
+A `./backtest` wrapper at the repo root runs the same program. Tests (21 cases,
+standard library only): `python -m unittest discover -s backtester/tests -v`.
 
 ## How we work
 

@@ -1,0 +1,6 @@
+#!/bin/sh
+# Backtester spec v1 command wrapper.
+# ./backtest --prices prices.csv --weights weights.csv --cash 1000000 --cost 0.001 --out equity.csv
+# Runs the same program as the `backtest:` line in horizon.yaml.
+here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+exec python3 "$here/backtester/main.py" "$@"
