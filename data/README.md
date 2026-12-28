@@ -95,11 +95,20 @@ Script: `data/scripts/select_stocks.py` · Seed: **20261218** · Output: `data/s
 ## 3. Price pipeline
 
 Script: `data/scripts/fetch_prices.py` → `data/scripts/build_prices.py`
-Output: `data/prices.csv` — `date,ticker,open,high,low,close,volume`, 57,833 rows,
-1,236 dates, 2021-12-24 to 2026-12-24.
+Output: `data/prices.csv` — `date,ticker,open,high,low,close,volume`, 57,727 rows,
+1,234 dates, 2021-12-24 to 2026-12-24.
 Dates are the NSE trading day in IST. Rows are sorted by date, then ticker.
 sha256 of the file on `main` (LF line endings, as git stores it):
-`011ccb60dbbae3a8c5160ca7b5d0da1bf1628870c189e8ebae9c13b68dc0303a`.
+`3ba311331fe589517a76c628dd4739586c94373013525d512da64e8e8314e7e7`.
+
+**Fake rows removed (2026-12-28).** 106 rows had volume 0 and
+open = high = low = close, equal to the previous close: 2024-01-15 (10 stocks:
+CHOICEIN, DOMS, ETERNAL, HOMEFIRST, JUBLINGREA, JWL, MOTHERSON, PARADEEP, PAYTM,
+TEGA), 2025-03-18 (47 stocks), 2025-04-11 (ETERNAL), 2025-04-15 (ETERNAL) and
+2026-01-15 (47 stocks). These are placeholder rows, not trades, and are dropped;
+`build_prices.py` drops them on every rebuild. 2025-03-18 and 2026-01-15 disappear
+completely; the other three dates keep their real rows. 57,833 → 57,727 rows;
+1,236 → 1,234 dates. `2025-02-01` is a Saturday, but it has real volume and stays.
 
 **Splits and bonuses.** The source's open/high/low/close are already adjusted
 for splits and bonuses. We do not multiply by the split factor again.
@@ -135,15 +144,17 @@ one of these dates sees the full move (for TMPV, a false loss of about 40%).
 | Ticker | First day | Trading days |
 |---|---|---:|
 | RUBICON | 2025-10-16 | 293 |
-| JAINREC | 2025-10-06 | 302 |
-| AEGISVOPAK | 2025-06-02 | 389 |
-| AIIL | 2024-04-23 | 663 |
-| DOMS | 2023-12-20 | 744 |
-| PARADEEP | 2022-05-27 | 1,132 |
-| CHOICEIN | 2022-04-08 | 1,164 |
+| JAINREC | 2025-10-06 | 301 |
+| AEGISVOPAK | 2025-06-02 | 388 |
+| AIIL | 2024-04-23 | 661 |
+| DOMS | 2023-12-20 | 741 |
+| PARADEEP | 2022-05-27 | 1,129 |
+| CHOICEIN | 2022-04-08 | 1,161 |
 
-LINDEINDIA and PAGEIND start on 2021-12-24 with the others but have 1,235 days:
-both miss 2026-01-15. The other 41 stocks cover all 1,236 days.
+Seven stocks start later (new listings). ETERNAL has 1,231 days (it lost rows on
+the fake dates 2024-01-15, 2025-04-11 and 2025-04-15); HOMEFIRST, JUBLINGREA,
+JWL, MOTHERSON, PAYTM and TEGA have 1,233 days each (fake row on 2024-01-15).
+The other 36 stocks, including LINDEINDIA and PAGEIND, cover all 1,234 dates.
 
 **Checks run by `build_prices.py` (all pass).**
 1. 50 tickers in the output.
@@ -153,7 +164,8 @@ both miss 2026-01-15. The other 41 stocks cover all 1,236 days.
 5. No one-day move of 20% or more except the five moves listed in `KNOWN_MOVES`.
 6. No gap longer than 10 calendar days inside any stock's own history.
 7. 3 rows with empty values were dropped on 2026-01-15 (LINDEINDIA, PAGEIND,
-   RUBICON): 57,836 raw rows → 57,833 rows.
+   RUBICON) and 106 fake rows were dropped: 57,836 raw rows → 57,727 rows.
+8. No fake row (volume 0 with open = high = low = close) remains in the table.
 
 ## 4. Rebuild from scratch
 

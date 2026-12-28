@@ -4,6 +4,9 @@
 - Does NOT apply split/bonus factors again: the source's open/high/low/close are
   already split- and bonus-adjusted (the price level does not jump at any of the
   16 split dates in the raw data). The script VERIFIES this for every split.
+- Drops rows with empty values and fake rows: volume 0 with
+  open = high = low = close (a copy of the last close on a day the stock did not
+  trade). 106 fake rows were found and removed on 2026-12-28.
 - Writes one tidy file: date,ticker,open,high,low,close,volume
 - Runs sanity checks and prints a report. Fails loudly if a check fails.
 - Logs every one-day close move of 20% or more. Five real price moves are kept
@@ -40,8 +43,13 @@ def day(ts):
     return datetime.fromtimestamp(ts, IST).date().isoformat()
 
 
+def is_fake(o, h, l, c, v):
+    """Placeholder row: volume 0 and a flat price equal to the last close."""
+    return v == 0 and o == h == l == c
+
+
 def load_symbol(sym):
-    """Return (rows, splits, dropped). rows: dicts, oldest first, as-is from source."""
+    """Return (rows, splits, dropped_empty, dropped_fake). rows: oldest first, as-is."""
     d = json.loads((RAW / f"{sym}.json").read_text())["chart"]["result"][0]
     q = d["indicators"]["quote"][0]
     ts = d["timestamp"]
@@ -49,27 +57,31 @@ def load_symbol(sym):
         (day(v["date"]), float(v["numerator"]) / float(v["denominator"]))
         for v in (d.get("events", {}).get("splits") or {}).values()
     ]
-    rows, dropped = [], 0
+    rows, dropped_empty, dropped_fake = [], 0, 0
     for i, t in enumerate(ts):
         o, h, l, c, v = (q[k][i] for k in ("open", "high", "low", "close", "volume"))
         if None in (o, h, l, c, v) or min(o, h, l, c) <= 0:
-            dropped += 1
+            dropped_empty += 1
+            continue
+        if is_fake(o, h, l, c, v):
+            dropped_fake += 1
             continue
         rows.append({"date": day(t), "open": o, "high": h, "low": l,
                      "close": c, "volume": v})
     rows.sort(key=lambda r: r["date"])
-    return rows, splits, dropped
+    return rows, splits, dropped_empty, dropped_fake
 
 
 def main():
     with open(SEL, newline="", encoding="utf-8") as f:
         symbols = [r["symbol"] for r in csv.DictReader(f)]
 
-    out, all_dates, split_log, dropped_total = [], set(), [], 0
+    out, all_dates, split_log, dropped_total, fake_total = [], set(), [], 0, 0
     first_date, raw = {}, {}
     for sym in symbols:
-        rows, splits, dropped = load_symbol(sym)
+        rows, splits, dropped, fake = load_symbol(sym)
         dropped_total += dropped
+        fake_total += fake
         if not rows:
             raise SystemExit(f"No rows for {sym}")
         raw[sym] = rows
@@ -96,6 +108,10 @@ def main():
 
     if len(by_sym) != 50:
         fails.append(f"symbol count {len(by_sym)} != 50")
+
+    fake_rows = [(r[0], r[1]) for r in out if is_fake(r[2], r[3], r[4], r[5], r[6])]
+    if fake_rows:
+        fails.append(f"{len(fake_rows)} fake rows remain (volume 0, flat price)")
 
     for sym, rows in by_sym.items():
         dates = [r[0] for r in rows]
@@ -134,7 +150,8 @@ def main():
 
     print("rows:", len(out), "| dates:", len(all_dates),
           "| range:", min(all_dates), "to", max(all_dates))
-    print("splits checked:", len(split_log), "| dropped empty rows:", dropped_total)
+    print("splits checked:", len(split_log), "| dropped empty rows:", dropped_total,
+          "| dropped fake rows:", fake_total)
     print("\nsplit/bonus dates (source already adjusted -> small move, no jump):")
     for sym, d, r, mv in sorted(split_moves, key=lambda x: (x[1], x[0])):
         print(f"  {sym:10s} {d}  ratio {r:<5g} move {mv:+.1%}")
