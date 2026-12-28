@@ -42,5 +42,19 @@ try:
     bob.send(type="new_order", client_id="b1", side="buy", price=10000, qty=10)
     bob.read()
     alice.read()
+
+    alice.send(type="new_order", client_id="a2", side="sell", price=10100, qty=5)
+    alice.read()
+    bob.read()
+    bob.send(type="cancel", order_id=3)
+    bob.read()
+    alice.read()
+    alice.send(type="cancel", order_id=3)
+    alice.read()
+    bob.read()
+    alice.send(type="cancel", order_id=3)
+    alice.read()
+    bob.read()
+    
 finally:
     server.terminate()

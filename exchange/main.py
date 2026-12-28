@@ -1,4 +1,6 @@
-"""Our exchange: the Lab 2 order book, talking over a network connection.
+
+"""
+Our exchange: the Lab 2 order book, talking over a network connection.
 
     python exchange/main.py --port 9000
 
@@ -31,8 +33,13 @@ class Engine:
         self.orders = {}        # every accepted order, by order_id
 
     def book_update(self):
-        return {"type": "book_update", "seq": self.seq, "bids": self.book.levels("buy"),
-                "asks": self.book.levels("sell"), "last_trade": self.book.last_trade}
+        return {
+            "type": "book_update",
+            "seq": self.seq,
+            "bids": self.book.levels("buy"),
+            "asks": self.book.levels("sell"),
+            "last_trade": self.book.last_trade
+        }
 
     # ---------- the messages ----------
 
@@ -41,42 +48,100 @@ class Engine:
         kind = message.get("order_type", "limit")
         side, qty, price = message.get("side"), message.get("qty"), message.get("price")
 
-        order = {"id": self.next_id, "owner": sender, "side": side, "kind": kind,
-                 "price": price, "left": qty, "state": "open"}
+        order = {
+            "id": self.next_id,
+            "owner": sender,
+            "side": side,
+            "kind": kind,
+            "price": price,
+            "left": qty,
+            "state": "open"
+        }
         self.next_id += 1
         self.orders[order["id"]] = order
-        out.append((sender, {"type": "ack", "for": "new_order", "client_id": client_id,
-                             "order_id": order["id"], "status": "accepted"}))
+
+        out.append((sender, {
+            "type": "ack",
+            "for": "new_order",
+            "client_id": client_id,
+            "order_id": order["id"],
+            "status": "accepted"
+        }))
+
         self.book.match(order, out)
+
+    def cancel(self, sender, order_id, out):
+        order = self.orders.get(order_id)
+        reason = None
+
+        if order is None:
+            reason = "unknown_order"
+        elif order["state"] == "filled":
+            reason = "already_filled"
+        elif order["state"] == "cancelled":
+            reason = "already_cancelled"
+        elif order["owner"] != sender:
+            reason = "not_owner"
+
+        answer = {
+            "type": "ack",
+            "for": "cancel",
+            "order_id": order_id
+        }
+
+        if reason:
+            answer.update(status="rejected", reason=reason)
+        else:
+            order["state"] = "cancelled"
+            self.book.waiting.remove(order)
+            answer.update(status="cancelled", remaining=order["left"])
+
+        out.append((sender, answer))
 
     def handle(self, sender, line):
         """Returns the answers as (connection, message) pairs, in order."""
         out = []
+
         try:
             message = json.loads(line.decode("utf-8")) if len(line) < MAX_LINE_BYTES else None
         except (ValueError, RecursionError):
             message = None
+
         if not isinstance(message, dict):
             message = {}
 
         kind = message.get("type")
         client_id = message.get("client_id")
-        if kind == "reset" and is_int(message.get("tick", 1)) and message.get("tick", 1) in (1, 5, 10):
+
+        if (kind == "reset"
+                and is_int(message.get("tick", 1))
+                and message.get("tick", 1) in (1, 5, 10)):
             self.tick = message.get("tick", self.tick)
             self.clear()
             return out
+
         self.seq += 1
-        if (kind == "new_order" and isinstance(client_id, str) and 1 <= len(client_id) <= 32
+
+        if (kind == "new_order"
+                and isinstance(client_id, str)
+                and 1 <= len(client_id) <= 32
                 and message.get("order_type", "limit") in ("limit", "market")):
             self.new_order(sender, message, out)
+
+        elif kind == "cancel" and is_int(message.get("order_id")):
+            self.cancel(sender, message["order_id"], out)
+
         else:
             out.append((sender, {"type": "error", "reason": "malformed"}))
+
         return out
 
 
 def send(connection, message):
     try:
-        connection.sendall(json.dumps(message, separators=(",", ":")).encode() + b"\n")
+        connection.sendall(
+            json.dumps(message, separators=(",", ":")).encode() + b"\n"
+        )
     except OSError:
         pass  # the client has gone
 
@@ -88,32 +153,47 @@ def main():
 
     engine = Engine()
     buffers = {}
+
     listener = socket.create_server(("127.0.0.1", port))
     selector = selectors.DefaultSelector()
     selector.register(listener, selectors.EVENT_READ)
+
     while True:
         for key, _ in selector.select(timeout=1):
             if key.fileobj is listener:
                 connection, _ = listener.accept()
-                connection.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                connection.setsockopt(
+                    socket.IPPROTO_TCP,
+                    socket.TCP_NODELAY,
+                    1
+                )
                 buffers[connection] = b""
                 selector.register(connection, selectors.EVENT_READ)
                 continue
+
             connection = key.fileobj
+
             try:
                 data = connection.recv(65536)
             except OSError:
                 data = b""
+
             if not data:
                 selector.unregister(connection)
                 del buffers[connection]
                 connection.close()
                 continue
-            *lines, buffers[connection] = (buffers[connection] + data).split(b"\n")
+
+            *lines, buffers[connection] = (
+                buffers[connection] + data
+            ).split(b"\n")
+
             for line in lines:
                 for receiver, message in engine.handle(connection, line):
                     send(receiver, message)
+
                 update = engine.book_update()
+
                 for client in buffers:
                     send(client, update)
 
