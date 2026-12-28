@@ -21,10 +21,10 @@ with open("lab_prices.csv") as file:
             if not math.isfinite(price) or price <= 0:
                 raise SystemExit(f"Bad price on {row['date']}")
         trade = 0
-        if day == 2:
-            trade = 5
-        if day == 5:
-            trade = -5
+        if day == 1:
+            trade = 3
+        if day == 3:
+            trade = -3
 
         fee = abs(trade) * open_price * fee_rate
         cash = cash - trade * open_price - fee
