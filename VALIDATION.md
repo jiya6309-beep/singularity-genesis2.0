@@ -37,12 +37,12 @@ and a status. Keep `Not run` until there is real evidence.
 ### Lab — five-day account replay
 
 The lab evidence is in [`backtester/lab1/my_stock/VALIDATION.md`](./backtester/lab1/my_stock/VALIDATION.md):
-practice output matches `expected.txt`, own five days on PARADEEP end at 1032.75, and tests A–E pass.
+our own rule (buy 3 shares at the open on day 1, sell 3 at the open on day 3) gives final equity 1017.27 on the five days of PARADEEP, and tests A–E and E2 pass. Re-checked by Nirav on 2026-12-28 after the rule change in PR #9. The practice starter (`practice/run.py`) still matches `practice/expected.txt`.
 
 ## Run record
 
-- Date and reviewer: 2026-12-24. Data pipeline built by Nirav (@maybenirav); reviewer and validator Jiaa (@jiya6309-beep). Lab 1 program in `backtester/lab1/` written by Jiaa (@jiya6309-beep); reviewed and validated by Nirav (@maybenirav). Lab 2 order book in `exchange/lab2/` written by Jiaa (@jiya6309-beep); tests run and validation signed by Nirav (@maybenirav).
-- Commit, OS and Python version: `main` at `73a8f9d` (PR #5 and PR #6 merged on 2026-12-24) plus this fix PR; Python 3.12 for the data pipeline and lab 2, standard library only (no pandas or yfinance); run on Windows PowerShell and Linux.
+- Date and reviewer: 2026-12-24; Lab 1 re-checked on 2026-12-28 after the rule change (PR #9). Data pipeline built by Nirav (@maybenirav); reviewer and validator Jiaa (@jiya6309-beep). Lab 1 program in `backtester/lab1/` written by Jiaa (@jiya6309-beep); reviewed and validated by Nirav (@maybenirav). Lab 2 order book in `exchange/lab2/` written by Jiaa (@jiya6309-beep); tests run and validation signed by Nirav (@maybenirav).
+- Commit, OS and Python version: `main` at `2bade23` (Week 1 final `cc895dd`, plus PR #9–#11 merged on 2026-12-28: own Lab 1 rule, submission starter files, `.gitattributes`); Python 3.12 for the data pipeline and lab 2, standard library only (no pandas or yfinance); run on Windows PowerShell and Linux. Data and Lab 2 results were first run on `73a8f9d` and PR #7.
 - Evidence: command outputs in `data/README.md`, `backtester/lab1/my_stock/VALIDATION.md` and `exchange/lab2/VALIDATION.md`; file hashes above.
 
 ## Limits
