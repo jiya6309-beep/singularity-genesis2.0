@@ -117,6 +117,19 @@ close. Notes and design decisions: [`backtester/README.md`](./backtester/README.
 A `./backtest` wrapper at the repo root runs the same program. Tests (21 cases,
 standard library only): `python -m unittest discover -s backtester/tests -v`.
 
+### Lab — multi-stock replay (Week 2, Guide 01)
+
+[`backtester/lab2/`](./backtester/lab2/) holds our hand-in for the Week 2 Guide 01
+lab ("one account, two stocks"): our own replay engine `engine.py` (whole shares,
+sells first, A–Z order, fee and slippage), the six-day `worksheet.csv` filled by
+hand (final equity ₹1,063.93), `DESIGN.md`, `VALIDATION.md` and saved outputs.
+It passes every `verify.py` check (11 guide tests, our own test, look-ahead check):
+
+    cd backtester/lab2
+    python verify.py python engine.py
+
+Details and exact commands: [`backtester/lab2/README.md`](./backtester/lab2/README.md).
+
 ## Bot (Contract 2)
 
 `bots/main.py` is the market-making bot for Contract 2. It connects to the
